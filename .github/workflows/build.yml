@@ -9,11 +9,12 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     steps:
       - name: Check runner toolchain
         run: |
           sw_vers
+          uname -m
           xcode-select -p
           xcodebuild -version
       - name: Fetch upstream source (v102-prerelease)
