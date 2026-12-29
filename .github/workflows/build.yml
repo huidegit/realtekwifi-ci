@@ -1,0 +1,41 @@
+name: Build RealtekWiFi kext
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Check runner toolchain
+        run: |
+          sw_vers
+          xcode-select -p
+          xcodebuild -version
+      - name: Fetch upstream source (v102-prerelease)
+        run: |
+          git clone --depth 1 --branch v102-prerelease https://github.com/HGmac/RealtekWiFi.git src
+          cd src && git log -1 --oneline
+      - name: Build kext
+        run: |
+          cd src
+          export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+          bash build.command || bash build.command --build-only
+          ls -la build
+          file build/RealtekWiFi.kext/Contents/MacOS/RealtekWiFi
+      - name: Package
+        run: |
+          cd src/build
+          zip -r RealtekWiFi.kext.zip RealtekWiFi.kext USB3Switch-LICENSE.txt CUUSB3Switch-LICENSE.txt
+          unzip -l RealtekWiFi.kext.zip | head -20
+      - name: Publish as release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: RealtekWiFi v102 build ${{ github.run_number }}
+          files: src/build/RealtekWiFi.kext.zip
+          fail_on_unmatched_files: true
